@@ -46,7 +46,11 @@ RUN \
   && wget https://github.com/coherentgraphics/cpdf-binaries/raw/master/${CPDF_ARCH}/cpdf \
   && chmod +x cpdf \
   && mv cpdf /usr/local/bin/ \
-  && curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh -s -- -y
+  && DENO_ARCH=$([ "$TARGETARCH" = "arm64" ] && echo "aarch64-unknown-linux-gnu" || echo "x86_64-unknown-linux-gnu") \
+  && curl -fsSL -o deno.zip https://github.com/denoland/deno/releases/download/v2.9.7/deno-${DENO_ARCH}.zip \
+  && unzip -q deno.zip -d /usr/local/bin \
+  && rm deno.zip \
+  && chmod +x /usr/local/bin/deno
 
 # Copy the compiled binary from the build stage
 COPY --from=builder /usr/src/medpack/target/release/medpack /usr/local/bin/medpack
