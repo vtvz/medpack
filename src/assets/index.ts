@@ -2,7 +2,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import {
   PDFDocument,
-  PDFName,
   PDFFont,
   PDFString,
   PDFPage,
@@ -177,10 +176,8 @@ class App {
     });
     const linkAnnotationRef = pdfDoc.context.register(linkAnnotation);
 
-    page.node.set(
-      PDFName.of("Annots"),
-      pdfDoc.context.obj([linkAnnotationRef]),
-    );
+    // Append instead of replacing to keep links already present on the page
+    page.node.addAnnot(linkAnnotationRef);
   }
 
   extendPdfPages(page: PDFPage) {

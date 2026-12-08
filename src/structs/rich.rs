@@ -223,17 +223,26 @@ impl RichBlock {
 
                 format!("<div><b>{}</b><div>{body}</div></div>", title.to_html())
             },
-            RichBlock::ButtonRow { buttons, .. } => {
-                let buttons = buttons
-                    .iter()
-                    .map(|button| {
-                        let RichButtonAction::Url { url } = &button.button;
+            RichBlock::ButtonRow { alignment, buttons } => {
+                // A table instead of flexbox: WeasyPrint drops link annotations of flex items
+                if alignment == "stretch" {
+                    let cells = buttons
+                        .iter()
+                        .map(|button| format!("<td class=\"p-1\">{}</td>", button.to_html(true)))
+                        .join("");
 
-                        format!("<a href='{url}'>{}</a>", button.text.to_html())
-                    })
-                    .join(" ");
+                    return format!("<table class=\"w-100\"><tr>{cells}</tr></table>");
+                }
 
-                format!("<p>{buttons}</p>")
+                let buttons = buttons.iter().map(|button| button.to_html(false)).join("");
+
+                let row_class = match alignment.as_str() {
+                    "center" => "text-center",
+                    "right" => "text-right",
+                    _ => "text-left",
+                };
+
+                format!("<div class=\"{row_class}\">{buttons}</div>")
             },
         }
     }
@@ -289,6 +298,33 @@ pub struct RichTableCell {
 pub struct RichButton {
     pub text: RichText,
     pub button: RichButtonAction,
+    #[serde(default)]
+    pub style: Option<String>,
+}
+
+impl RichButton {
+    fn to_html(&self, block: bool) -> String {
+        let RichButtonAction::Url { url } = &self.button;
+
+        // Map Telegram button styles onto Bootstrap colors; unknown styles fall back to primary
+        let color = match self.style.as_deref() {
+            Some("secondary") => "btn-secondary",
+            Some("success") => "btn-success",
+            Some("danger") => "btn-danger",
+            _ => "btn-primary",
+        };
+
+        let class = if block {
+            format!("btn {color} btn-block")
+        } else {
+            format!("btn {color} m-1")
+        };
+
+        format!(
+            "<a class=\"{class}\" href=\"{url}\">{}</a>",
+            self.text.to_html()
+        )
+    }
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
@@ -312,6 +348,8 @@ pub enum RichText {
     Subscript { text: Box<RichText> },
     Superscript { text: Box<RichText> },
     Marked { text: Box<RichText> },
+    Email { text: Box<RichText> },
+    Phone { text: Box<RichText> },
     TextLink { href: String, text: Box<RichText> },
 }
 
@@ -333,6 +371,8 @@ impl RichText {
             RichText::Subscript { text } => wrap(text, "sub"),
             RichText::Superscript { text } => wrap(text, "sup"),
             RichText::Marked { text } => wrap(text, "mark"),
+            RichText::Email { text } => wrap(text, "span"),
+            RichText::Phone { text } => wrap(text, "span"),
             RichText::TextLink { href, text } => {
                 format!("<a href=\"{href}\">{}</a>", text.to_html())
             },
@@ -353,8 +393,9 @@ impl RichText {
             | RichText::Subscript { text }
             | RichText::Superscript { text }
             | RichText::Marked { text }
+            | RichText::Email { text }
+            | RichText::Phone { text }
             | RichText::TextLink { text, .. } => text.plain_text(),
         }
     }
 }
-

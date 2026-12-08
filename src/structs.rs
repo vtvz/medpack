@@ -12,17 +12,26 @@ pub use rich::*;
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum TextEntity {
+    BankCard { text: String },
+    Blockquote { text: String },
     Bold { text: String },
+    BotCommand { text: String },
+    Cashtag { text: String },
     Code { text: String },
     CustomEmoji { text: String, document_id: String },
+    Email { text: String },
     Hashtag { text: String },
     Italic { text: String },
     Link { text: String },
+    Mention { text: String },
+    MentionName { text: String, user_id: i64 },
     Phone { text: String },
     Plain { text: String },
     Pre { text: String, language: String },
+    Spoiler { text: String },
     Strikethrough { text: String },
     TextLink { text: String, href: String },
+    Underline { text: String },
 }
 
 impl TextEntity {
@@ -33,12 +42,19 @@ impl TextEntity {
         };
 
         match self {
+            TextEntity::BankCard { text } => wrap(text, "span"),
+            TextEntity::Blockquote { text } => wrap(text, "blockquote"),
             TextEntity::Bold { text } => wrap(text, "b"),
+            TextEntity::BotCommand { text } => wrap(text, "span"),
+            TextEntity::Cashtag { text } => wrap(text, "span"),
             TextEntity::Code { text } => wrap(text, "code"),
             TextEntity::CustomEmoji { text, .. } => wrap(text, "span"),
+            TextEntity::Email { text } => wrap(text, "span"),
             TextEntity::Hashtag { text } => wrap(text, "bold"),
             TextEntity::Italic { text } => wrap(text, "i"),
             TextEntity::Link { text } => wrap(text, "span"),
+            TextEntity::Mention { text } => wrap(text, "span"),
+            TextEntity::MentionName { text, .. } => wrap(text, "span"),
             TextEntity::Phone { text } => wrap(text, "span"),
             TextEntity::Plain { text } => wrap(text, "span"),
             TextEntity::Pre { text, language } => match language.as_str() {
@@ -47,8 +63,10 @@ impl TextEntity {
                 "hidden" => String::new(),
                 _ => wrap(text, "pre"),
             },
+            TextEntity::Spoiler { text } => wrap(text, "span"),
             TextEntity::Strikethrough { text } => wrap(text, "s"),
             TextEntity::TextLink { text, href: _ } => wrap(text, "span"),
+            TextEntity::Underline { text } => wrap(text, "u"),
         }
     }
 
